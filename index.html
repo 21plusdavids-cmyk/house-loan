@@ -130,7 +130,7 @@ details.more>summary::-webkit-details-marker{display:none}
    <button class="pm" id="plus" aria-label="總價加 10 萬">＋</button>
   </div>
   <input id="slider" type="range" min="300" max="5000" step="10" aria-label="房屋總價滑桿">
-  <div class="lab">您的身分（影響青安額度）</div>
+  <div class="lab">您的身分（影響青安額度與成數）</div>
   <div class="chips" id="idChips"></div>
   <div class="lab">房屋所在</div>
   <div class="chips" id="areaChips"></div>
@@ -203,7 +203,9 @@ const CFG = {
     quota: { first: 1000, newly: 1200, kids: 1500 }
   }
 };
-const IDS = [["first","一般首購"],["newly","新婚 2 年內"],["kids","有未成年子女"]];
+const IDS = [["first","一般首購"],["newly","新婚 2 年內"],["kids","有未成年子女"],["none","非首購（名下有房）"]];
+// 非首購＝第二戶：央行規定成數上限 5 成、無寬限期（規定有變時改這裡）
+const SECOND = { ltv: 50, grace: 0 };
 const AREAS = [["tpe","臺北市"],["ntpc","新北市"],["other","其他縣市"]];
 const AREA_NAME = { tpe: "臺北市", ntpc: "新北市", other: "其他縣市" };
 const METHODS = [["eq","本息平均攤還"],["pr","本金平均攤還"]];
@@ -218,7 +220,7 @@ try {
   const hp = (location.hash.match(/^#p(\d{3,5})$/) || [])[1];
   const p = Number(u.get("p") || hp);
   if (p >= 100 && p <= 20000) S.price = p;
-  if (IDS.some(x => x[0] === u.get("id"))) S.id = u.get("id");
+  if (IDS.some(x => x[0] === u.get("id"))) { S.id = u.get("id"); if (S.id === "none") { S.ltv = SECOND.ltv; S.grace = SECOND.grace; } }
   if (AREAS.some(x => x[0] === u.get("area"))) S.area = u.get("area");
 } catch (e) {}
 
@@ -257,7 +259,16 @@ const combine = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (
 
 function chips(el, list, key) {
   el.innerHTML = list.map(([v, t]) => `<button class="chip" data-v="${v}" aria-pressed="${S[key] === v}">${t}</button>`).join("");
-  el.onclick = e => { const b = e.target.closest("button"); if (!b) return; S[key] = b.dataset.v; chips(el, list, key); calc(); };
+  el.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    if (key === "id") setId(b.dataset.v); else S[key] = b.dataset.v;
+    chips(el, list, key); calc(); };
+}
+// 切換身分：選非首購時自動套用第二戶成數與寬限期，切回首購時恢復預設成數
+function setId(v) {
+  const was = S.id; S.id = v;
+  if (v === "none") { S.ltv = SECOND.ltv; S.grace = SECOND.grace; }
+  else if (was === "none") S.ltv = CFG.ltv;
+  for (const k of ["ltv", "grace"]) { const el = $(k); if (el) el.value = S[k]; }
 }
 
 function calc() {
@@ -265,7 +276,7 @@ function calc() {
   const g = S.grace, gy = S.gYears;
   // 問題 1
   $("a1").innerHTML = `${fW(loanW)}<span>萬</span>`;
-  $("a1s").textContent = `總價 ${fW(price)} 萬 × ${S.ltv / 10} 成；頭期款 ${fW(down)} 萬。實際額度依銀行鑑價為準。`;
+  $("a1s").textContent = `總價 ${fW(price)} 萬 × ${S.ltv / 10} 成；頭期款 ${fW(down)} 萬。${S.id === "none" ? "名下有房屬第二戶，依央行規定成數最高 5 成、沒有寬限期。" : ""}實際額度依銀行鑑價為準。`;
 
   // 問題 2：一般房貸
   const G = sched(L, gy, g, () => S.gRate, S.method);
@@ -283,18 +294,23 @@ function calc() {
   $("a2s").textContent = `貸款 ${fW(loanW)} 萬、利率 ${S.gRate}%、${gy} 年、${mName}`;
 
   // 問題 3：資格
-  const cap = CFG.qa.caps[S.area], over = price > cap, allOk = S.checks.every(Boolean);
-  $("a3").innerHTML = over
+  const cap = CFG.qa.caps[S.area], noQA = S.id === "none", over = price > cap, allOk = S.checks.every(Boolean);
+  $("a3").innerHTML = noQA
+    ? `<div class="light bad"><i></i><span>名下已有房（非首購），不能用青安3.0</span></div>`
+    : over
     ? `<div class="light bad"><i></i><span>總價超過${AREA_NAME[S.area]} ${fmt(cap)} 萬上限，不能用青安3.0</span></div>`
     : allOk ? `<div class="light ok"><i></i><span>條件都符合，可以申請青安3.0</span></div>`
             : `<div class="light wait"><i></i><span>總價符合，請確認下面 4 項</span></div>`;
   $("cks").innerHTML = `<div class="ck"><input type="checkbox" checked disabled><span>總價 ≤ ${fmt(cap)} 萬（${AREA_NAME[S.area]}）</span><em>${over ? "不符合" : "自動判斷"}</em></div>` +
     CHECKS.map((t, i) => `<label class="ck"><input type="checkbox" data-i="${i}" ${S.checks[i] ? "checked" : ""}><span>${t}</span></label>`).join("");
   if (over) $("cks").querySelector("input").checked = false;
+  $("cks").hidden = noQA;
 
   // 問題 4：青安＋一般房貸補足
   let Q = null;
-  if (over) {
+  if (noQA) {
+    $("a4").innerHTML = `<div class="off">非首購不能用青安，這一題不適用，請看問題 2 的一般房貸月付。</div>`;
+  } else if (over) {
     $("a4").innerHTML = `<div class="off">總價超過上限，這一題不適用，請看問題 2 的一般房貸月付。</div>`;
   } else {
     const quota = CFG.qa.quota[S.id], qW = Math.min(loanW, quota), rW = loanW - qW;
