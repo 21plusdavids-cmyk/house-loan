@@ -204,8 +204,8 @@ const CFG = {
   }
 };
 const IDS = [["first","一般首購"],["newly","新婚 2 年內"],["kids","有未成年子女"],["none","非首購（名下有房）"]];
-// 非首購＝第二戶：央行規定成數上限 5 成、無寬限期（規定有變時改這裡）
-const SECOND = { ltv: 50, grace: 0 };
+// 非首購＝第二戶：央行 2026/09/18 起成數上限 7 成、無寬限期（規定有變時改這裡）
+const SECOND = { ltv: 70, grace: 0 };
 const AREAS = [["tpe","臺北市"],["ntpc","新北市"],["other","其他縣市"]];
 const AREA_NAME = { tpe: "臺北市", ntpc: "新北市", other: "其他縣市" };
 const METHODS = [["eq","本息平均攤還"],["pr","本金平均攤還"]];
@@ -276,7 +276,7 @@ function calc() {
   const g = S.grace, gy = S.gYears;
   // 問題 1
   $("a1").innerHTML = `${fW(loanW)}<span>萬</span>`;
-  $("a1s").textContent = `總價 ${fW(price)} 萬 × ${S.ltv / 10} 成；頭期款 ${fW(down)} 萬。${S.id === "none" ? "名下有房屬第二戶，依央行規定成數最高 5 成、沒有寬限期。" : ""}實際額度依銀行鑑價為準。`;
+  $("a1s").textContent = `總價 ${fW(price)} 萬 × ${S.ltv / 10} 成；頭期款 ${fW(down)} 萬。${S.id === "none" ? "名下有房屬第二戶，依央行規定成數最高 ${SECOND.ltv / 10} 成、沒有寬限期。" : ""}實際額度依銀行鑑價為準。`;
 
   // 問題 2：一般房貸
   const G = sched(L, gy, g, () => S.gRate, S.method);
