@@ -120,7 +120,7 @@ details.more>summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
-<div class="sum" id="sum" aria-hidden="true"><div>可以貸<b id="s1"></b></div><div>一般房貸月付<b id="s2"></b></div><div>青安月付<b id="s3"></b></div></div>
+<div class="sum" id="sum" aria-hidden="true"><div>可以貸<b id="s1"></b></div><div>一般房貸月付<b id="s2"></b></div><div id="s3w">青安月付<b id="s3"></b></div></div>
 <header><div class="in"><h1>豪廣房屋<span>｜</span>買房貸款試算</h1><small id="upd"></small></div></header>
 
 <div class="wrap">
@@ -165,12 +165,12 @@ details.more>summary::-webkit-details-marker{display:none}
    <div class="sub" id="a2s"></div>
    <div class="tw" id="a2t"></div>
   </section>
-  <section class="card">
+  <section class="card" id="q3">
    <div class="q">問題 3</div><h2>能不能用新青安？</h2>
    <div id="a3"></div>
    <div id="cks" style="margin-top:8px"></div>
   </section>
-  <section class="card" aria-live="polite">
+  <section class="card" id="q4" aria-live="polite">
    <div class="q">問題 4</div><h2>用青安3.0（新青安），每月還多少？</h2>
    <div id="a4"></div>
   </section>
@@ -310,7 +310,8 @@ function calc() {
     CHECKS.map((t, i) => `<label class="ck"><input type="checkbox" data-i="${i}" ${S.checks[i] ? "checked" : ""}><span>${t}</span></label>`).join("");
   if (over) $("cks").querySelector("input").checked = false;
   $("cks").hidden = noQA;
-  // 非首購：進階設定裡的青安利率與說明一併收起
+  // 非首購：問題 3、4 卡片、摘要列的青安月付、進階設定裡的青安利率一併收起
+  for (const id of ["q3", "q4", "s3w"]) $(id).style.display = noQA ? "none" : "";
   $("qRow").style.display = noQA ? "none" : "";
   $("qHint").textContent = noQA ? "名下有房屬第二戶，依央行規定沒有寬限期；如有銀行專案可在上面自行調整。"
     : "寬限期同時套用一般房貸與青安。青安年限 40 年，寬限期含在 40 年內；利率第 4 年起每年加 0.125%，第 7 年起回到原利率。";
