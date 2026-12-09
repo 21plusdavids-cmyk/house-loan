@@ -118,9 +118,10 @@ details.more>summary::-webkit-details-marker{display:none}
 .contact p{font-size:15px;color:var(--mut);margin:12px 0 0}
 @media(min-width:1000px){
  .wrap{max-width:1240px;display:grid;grid-template-columns:380px minmax(0,1fr);gap:0 18px;align-items:start}
- .side{position:sticky;top:0}
+ .side{position:sticky;top:0;grid-column:1;grid-row:1/span 3;align-self:start;max-height:100vh;overflow-y:auto}
  .qs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:stretch}
- .more-wrap,.contact{grid-column:1/-1}
+ /* 下方圖表、明細、聯絡區都只放右欄，左側設定欄固定時才不會蓋住它們 */
+ .qs,.more-wrap,.contact{grid-column:2}
  .contact .cta{max-width:520px;margin:0 auto}
 }
 @media(prefers-reduced-motion:no-preference){.big,.v{transition:color .3s}}
